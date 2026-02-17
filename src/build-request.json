@@ -1,0 +1,49 @@
+{
+  "kind": "build_request",
+  "title": "Move the lower-right footer overlay upward so it stays visible",
+  "projectName": "Coolweird Zoom Clock",
+  "priority": "normal",
+  "requirements": [
+    {
+      "id": "REQ-33",
+      "text": "Adjust the lower-right footer overlay positioning so it is moved upward (larger bottom offset than currently used) and remains visible on phone-sized devices where mobile browser UI can reduce the usable vertical space.",
+      "target": "frontend",
+      "source": {
+        "messageIds": [
+          "msg-4"
+        ],
+        "quotes": [
+          "The footer is still not showing.  Let's move it up a bit."
+        ]
+      },
+      "acceptanceCriteria": [
+        "On phone-sized viewports (<= 768px), both footer lines are fully visible without requiring user zoom/scroll.",
+        "On non-phone viewports, the footer remains anchored to the lower-right and visually consistent with the current design.",
+        "Footer text content and link behavior remain unchanged (www.coolweird.com and www.dayspiral.com stay clickable).",
+        "No overlap/clipping occurs due to safe-area insets (notches/home indicator); the bottom offset accounts for safe-area inset plus the new upward shift."
+      ]
+    }
+  ],
+  "constraints": [
+    "Do not modify any files under frontend/src/components/ui or other frontend immutablePaths listed in SYSTEM_CONTEXT.",
+    "Keep the footer text exactly as currently rendered in the UI (including the two lines and link URLs)."
+  ],
+  "nonGoals": [
+    "Changing the clock rendering, zoom behavior, or viewport sizing logic.",
+    "Adding new footer content or changing typography/colors beyond what is required to move the footer upward."
+  ],
+  "imageRequirements": {
+    "required": [],
+    "edits": []
+  },
+  "userProfileUpdate": {
+    "goalsToAdd": [],
+    "goalsToRemove": [],
+    "preferencesToAdd": [],
+    "preferencesToRemove": [],
+    "miscToAdd": [],
+    "miscToRemove": [],
+    "fieldsToSet": {},
+    "fieldsToDelete": []
+  }
+}

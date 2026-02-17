@@ -1,0 +1,15 @@
+{
+  "frontend/src/App.tsx": "Main application component with full-viewport layout, title overlay at top-left with safe-area-inset support, clock filling the entire window, and custom copyright footer overlay at bottom-right with responsive positioning that moves the footer up significantly (5rem + safe-area-inset) on phone-sized viewports while maintaining standard positioning on larger screens.",
+  "frontend/src/components/ZoomClock.tsx": "Container component managing three clock layers with responsive sizing that uses visual viewport dimensions to fill the actually visible area and applies a 40% reduced zoom factor on phone-sized screens while maintaining all existing per-layer rendering behavior.",
+  "frontend/src/components/ClockLayer.tsx": "Renders a single zoomed clock layer with defensive validation of zoom center and transform values to prevent NaN/undefined errors, supporting selective hand visibility.",
+  "frontend/src/components/ClockGeometry.tsx": "Renders analog clock geometry with numbers positioned closer to the outer circle (12.5px offset instead of 25px), hour/minute/second hands with validation, and support for showing/hiding individual hands per layer.",
+  "frontend/src/hooks/useNow.ts": "Custom hook that provides the current time and updates every 50ms for smooth second hand animation.",
+  "frontend/src/utils/clockMath.ts": "Utility functions with defensive validation to calculate hand angles and zoom center coordinates, ensuring all returned values are finite numbers to prevent SVG rendering crashes.",
+  "frontend/src/index.css": "Global styles with black background theme, OKLCH color system, and full-viewport layout configuration ensuring html/body/#root fill 100% height without scrolling.",
+  "frontend/src/hooks/useQueries.ts": "Empty file as no backend queries are needed for this client-side clock application.",
+  "frontend/src/components/ErrorBoundary.tsx": "React error boundary component that catches render-time exceptions from the clock visualization and displays a fallback message instead of a blank screen.",
+  "frontend/src/hooks/useWindowSize.ts": "Custom React hook that tracks window dimensions (width and height) and updates on resize events for responsive layout calculations.",
+  "frontend/src/hooks/useIsPhoneSized.ts": "Custom hook that detects phone-sized viewports (≤768px width) using the visual viewport size hook, automatically updating on resize, orientation changes, and visual viewport changes.",
+  "frontend/index.html": "HTML entry point with viewport meta tag updated to include viewport-fit=cover for safe-area-inset support on mobile devices with notches and home indicators.",
+  "frontend/src/hooks/useVisualViewportSize.ts": "Custom hook that tracks the visual viewport dimensions (accounting for mobile browser UI like address bars) and updates on visual viewport resize/scroll events, falling back to window inner dimensions when visualViewport API is unavailable."
+}

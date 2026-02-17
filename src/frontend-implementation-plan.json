@@ -1,0 +1,24 @@
+{
+  "kind": "implementation_plan",
+  "version": "1.0",
+  "title": "Reposition footer overlay upward on phone-sized viewports",
+  "requirements": [
+    {
+      "id": "REQ-33",
+      "summary": "Increase the footer overlay bottom offset on phone-sized viewports while preserving current positioning on larger screens and respecting safe-area insets.",
+      "acceptanceCriteria": [
+        "On phone-sized viewports (<= 768px), both footer lines are fully visible without requiring user zoom/scroll.",
+        "On non-phone viewports, the footer remains anchored to the lower-right and visually consistent with the current design.",
+        "Footer text content and link behavior remain unchanged (www.coolweird.com and www.dayspiral.com stay clickable).",
+        "No overlap/clipping occurs due to safe-area insets (notches/home indicator); the bottom offset accounts for safe-area inset plus the new upward shift."
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/App.tsx",
+          "operation": "modify",
+          "description": "Update the footer overlay positioning logic to use a larger bottom offset on phone-sized viewports (<=768px) while keeping the existing bottom-right anchoring on larger screens; compute bottom via CSS max()/calc() so it includes env(safe-area-inset-bottom) plus an extra upward shift for phones, and ensure the two footer lines and link URLs/rendered text remain exactly unchanged."
+        }
+      ]
+    }
+  ]
+}

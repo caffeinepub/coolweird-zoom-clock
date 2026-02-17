@@ -1,0 +1,23 @@
+{
+  "kind": "feature_evidence_report",
+  "features": [
+    {
+      "featureId": "feature-adjust-the-lower-right-footer-overlay-positioning-so-it-is-moved-upward-larger-bottom-offset-than-currently-used-and-remains-visible-on-phone-sized-devices-where-mobile-browser-ui-can-reduce-the-usable-vertical-space",
+      "featureTitle": "Adjust the lower-right footer overlay positioning so it is moved upward (larger bottom offset than currently used) and remains visible on phone-sized devices where mobile browser UI can reduce the usable vertical space.",
+      "files": [
+        "frontend/src/App.tsx"
+      ],
+      "components": [
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0"
+      ],
+      "testIds": [
+        "REQ-33"
+      ],
+      "confidence": "high"
+    }
+  ]
+}

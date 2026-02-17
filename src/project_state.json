@@ -1,0 +1,425 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectStateVersion": 29,
+  "summary": "Revise \"Coolweird Zoom Clock\" to maintain the existing three-layer zoomed clock rendering (zoom factor 5, per-layer single hand, numbers outside circles, adjusted hand lengths, A = 0.9*hourHandLength) while making the composition truly full-window and improving phone usability: detect when running on a phone and reduce the zoom factor by ~40% on phones so at least some clock numbers are visible.",
+  "architectural_notes": [
+    "Background color is black.",
+    "Base/first zoom view uses red for circles, numbers, tick marks, and hands.",
+    "Second (minute-hand) zoom view uses blue for circles, numbers, tick marks, and hands.",
+    "Overlapping layers should use additive blending so colors add; three-layer overlap renders as white.",
+    "Each zoomed layer should render only its corresponding hand (hour layer: hour hand only; minute layer: minute hand only; second layer: second hand only).",
+    "Clock numbers should be positioned outside the circles to avoid overlap/obscuring by hour tick marks.",
+    "Hand lengths: hour hand nearly reaches the inner circle; minute hand reaches halfway between inner and outer circles; second hand reaches the outer circle.",
+    "Let A = 0.9 * hourHandLength. For each zoom view, center is at distance A from clock center along the current direction of the corresponding hand (hour/minute/second).",
+    "Zoom factor is 5 for the zoomed views (updated from 6).",
+    "Clock/viewport aspect ratio should adapt to the available window size (no fixed 4:3 landscape viewport)."
+  ],
+  "known_issues": [
+    "Draft shows black screen (only title visible) because SVG zoom layers render off-screen due to incorrect transform order (scaling/translation) in ClockLayer; translate is being multiplied by zoom factor.",
+    "Build/app generation failed during deployment attempt; user requested retry.",
+    "Deployment appears stuck in \"deploying\" state for ~30+ minutes (abnormally long).",
+    "Deployed build did not include the most recent requested changes (make www.coolweird.com clickable and add a second clickable-line: \"For more clocks, see www.dayspiral.com.\") despite being submitted ~44 minutes prior.",
+    "On phones, the clock appears zoomed in too much even when filling the window; numbers are not sufficiently visible without reducing zoom.",
+    "On phones, the lower-right footer overlay (especially the second line) can be pushed off-screen due to mobile browser UI (address bar) reducing usable vertical space; only part of the footer becomes visible when user zooms.",
+    "Footer overlay still not showing on user device; needs increased bottom offset / repositioning upward."
+  ],
+  "isFixRequest": true,
+  "existing_features": [
+    {
+      "id": "feature-create-a-single-page-frontend-titled-coolweird-zoom-clock-that-renders-an-analog-clock-as-three-superimposed-zoomed-in-views-hour-minute-second-showing-only-the-region-around-each-hand-direction-with-a-zoom-factor-of-8",
+      "title": "Create a single-page frontend titled \"Coolweird Zoom Clock\" that renders an analog clock as three superimposed zoomed-in views (hour, minute, second) showing only the region around each hand direction, with a zoom factor of 8.",
+      "reqIds": [
+        "REQ-1"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-render-the-analog-clock-geometry-for-each-zoom-layer-an-outer-circle-a-slightly-smaller-inner-circle-standard-clock-numbers-with-12-at-the-top-and-hour-minute-tick-marks-between-the-circles-plus-hour-minute-second-hands-showing-the-current-time",
+      "title": "Render the analog clock geometry for each zoom layer: an outer circle, a slightly smaller inner circle, standard clock numbers with 12 at the top, and hour/minute tick marks between the circles, plus hour/minute/second hands showing the current time.",
+      "reqIds": [
+        "REQ-2"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-apply-the-specified-color-scheme-and-layering-overall-background-must-be-black-the-hour-hand-zoom-layer-must-render-circles-numbers-ticks-hands-in-red-the-minute-hand-zoom-layer-must-render-circles-numbers-ticks-hands-in-blue-the-second-hand-zoom-layer-must-be-superimposed-as-a-third-zoomed-view-use-a-distinct-readable-color-for-its-elements-unless-the-user-specified-colors-are-extended-to-it",
+      "title": "Apply the specified color scheme and layering: overall background must be black; the hour-hand zoom layer must render circles/numbers/ticks/hands in red; the minute-hand zoom layer must render circles/numbers/ticks/hands in blue; the second-hand zoom layer must be superimposed as a third zoomed view (use a distinct, readable color for its elements unless the user-specified colors are extended to it).",
+      "reqIds": [
+        "REQ-3"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-the-zoom-window-centering-algorithm-exactly-as-specified-let-a-be-the-average-of-the-hour-hand-length-and-minute-hand-length-for-each-of-the-hour-minute-second-zoom-layers-compute-the-zoom-center-as-the-point-at-distance-a-from-the-clock-center-along-the-current-direction-of-that-hand-so-when-hands-align-zoom-centers-coincide",
+      "title": "Implement the zoom-window centering algorithm exactly as specified: let A be the average of the hour-hand length and minute-hand length; for each of the hour/minute/second zoom layers, compute the zoom center as the point at distance A from the clock center along the current direction of that hand (so when hands align, zoom centers coincide).",
+      "reqIds": [
+        "REQ-4"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-choose-and-apply-a-coherent-visual-theme-for-the-ui-container-around-the-clock-typography-spacing-layout-that-complements-a-black-background-and-high-contrast-colored-line-art-and-keep-it-consistent-across-the-app-avoid-default-browser-styling",
+      "title": "Choose and apply a coherent visual theme for the UI container around the clock (typography, spacing, layout) that complements a black background and high-contrast colored line art, and keep it consistent across the app (avoid default browser styling).",
+      "reqIds": [
+        "REQ-5"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-fix-the-svg-transform-math-in-frontend-src-components-clocklayer-tsx-so-each-zoomed-layer-renders-the-clock-on-screen-not-translated-off-the-viewport-by-ensuring-the-computed-zoomcenter-point-is-mapped-to-the-center-of-the-viewport-after-scaling-i-e-translation-must-not-be-unintentionally-multiplied-by-the-zoom-factor-due-to-transform-order-coordinate-space-mismatch",
+      "title": "Fix the SVG transform math in frontend/src/components/ClockLayer.tsx so each zoomed layer renders the clock on-screen (not translated off the viewport) by ensuring the computed zoomCenter point is mapped to the center of the viewport after scaling (i.e., translation must not be unintentionally multiplied by the zoom factor due to transform order / coordinate-space mismatch).",
+      "reqIds": [
+        "REQ-6"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-remove-or-correct-any-dead-incorrect-calculations-in-clocklayer-related-to-the-visible-region-e-g-visibleregionsize-so-the-component-s-zoom-behavior-is-consistent-with-the-intended-logic-and-the-code-does-not-retain-misleading-unused-values-after-the-transform-fix",
+      "title": "Remove or correct any dead/incorrect calculations in ClockLayer related to the visible region (e.g., visibleRegionSize) so the component’s zoom behavior is consistent with the intended logic and the code does not retain misleading, unused values after the transform fix.",
+      "reqIds": [
+        "REQ-7"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-reduce-the-zoom-factor-used-for-all-three-zoomed-clock-layers-from-8-to-3",
+      "title": "Reduce the zoom factor used for all three zoomed clock layers from 8 to 3.",
+      "reqIds": [
+        "REQ-8"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-change-the-zoom-rendering-viewport-from-an-approximately-square-area-to-a-4-3-landscape-orientation-width-height-4-3-approximately-50-wider-than-tall-for-the-combined-superimposed-render-area-and-ensure-all-layers-render-into-the-same-4-3-viewport",
+      "title": "Change the zoom rendering viewport from an approximately square area to a 4:3 landscape orientation (width:height = 4:3, approximately 50% wider than tall) for the combined superimposed render area, and ensure all layers render into the same 4:3 viewport.",
+      "reqIds": [
+        "REQ-9"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-adjust-the-zoom-framing-cropping-so-that-within-the-new-4-3-landscape-viewport-at-3x-zoom-the-dial-edges-including-the-outer-circle-numbers-and-tick-marks-remain-visible-i-e-are-not-clipped-off-by-the-viewport-during-normal-animation",
+      "title": "Adjust the zoom framing/cropping so that, within the new 4:3 landscape viewport at 3x zoom, the dial edges—including the outer circle, numbers, and tick marks—remain visible (i.e., are not clipped off by the viewport) during normal animation.",
+      "reqIds": [
+        "REQ-10"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-additive-color-blending-for-overlaps-between-the-three-superimposed-zoom-layers-so-overlapping-strokes-marks-brighten-and-a-three-way-overlap-hour-minute-second-appears-white-on-the-black-background",
+      "title": "Implement additive color blending for overlaps between the three superimposed zoom layers so overlapping strokes/marks brighten, and a three-way overlap (hour+minute+second) appears white on the black background.",
+      "reqIds": [
+        "REQ-11"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-the-clock-rendering-so-each-zoomed-layer-displays-only-its-corresponding-hand-the-hour-layer-shows-only-the-hour-hand-the-minute-layer-shows-only-the-minute-hand-and-the-second-layer-shows-only-the-second-hand-while-still-rendering-the-shared-dial-geometry-such-as-circles-ticks-and-numbers",
+      "title": "Update the clock rendering so each zoomed layer displays only its corresponding hand: the hour layer shows only the hour hand, the minute layer shows only the minute hand, and the second layer shows only the second hand (while still rendering the shared dial geometry such as circles, ticks, and numbers).",
+      "reqIds": [
+        "REQ-12"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-increase-the-zoom-factor-used-for-all-three-zoomed-layers-from-3-to-6-and-adjust-any-related-sizing-padding-framing-so-that-the-dial-edges-outer-circle-tick-marks-and-repositioned-numbers-remain-visible-in-the-4-3-landscape-viewport-during-normal-animation",
+      "title": "Increase the zoom factor used for all three zoomed layers from 3 to 6, and adjust any related sizing/padding/framing so that the dial edges (outer circle, tick marks, and repositioned numbers) remain visible in the 4:3 landscape viewport during normal animation.",
+      "reqIds": [
+        "REQ-13"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-reposition-the-dial-numbers-so-they-sit-outside-the-circles-outside-the-outer-circle-to-avoid-being-obscured-by-the-hour-tick-marks",
+      "title": "Reposition the dial numbers so they sit outside the circles (outside the outer circle) to avoid being obscured by the hour tick marks.",
+      "reqIds": [
+        "REQ-14"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-adjust-hand-lengths-so-that-1-the-hour-hand-almost-reaches-the-inner-circle-2-the-minute-hand-reaches-halfway-between-the-inner-and-outer-circles-and-3-the-second-hand-reaches-the-outer-circle",
+      "title": "Adjust hand lengths so that (1) the hour hand almost reaches the inner circle, (2) the minute hand reaches halfway between the inner and outer circles, and (3) the second hand reaches the outer circle.",
+      "reqIds": [
+        "REQ-15"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-revise-the-zoom-centering-constant-a-so-that-a-0-9-hourhandlength-i-e-10-less-than-the-hour-hand-length-and-use-this-a-for-computing-the-zoom-center-for-hour-minute-and-second-layers",
+      "title": "Revise the zoom-centering constant A so that A = 0.9 * hourHandLength (i.e., 10% less than the hour hand length), and use this A for computing the zoom center for hour, minute, and second layers.",
+      "reqIds": [
+        "REQ-16"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-retry-the-app-generation-build-and-deployment-for-the-existing-coolweird-zoom-clock-project-and-resolve-whatever-build-runtime-issue-caused-the-previous-attempt-to-fail-so-the-deployed-preview-loads-the-clock-ui-successfully-not-a-black-screen-with-only-the-title",
+      "title": "Retry the app generation/build and deployment for the existing Coolweird Zoom Clock project, and resolve whatever build/runtime issue caused the previous attempt to fail so the deployed preview loads the clock UI successfully (not a black screen with only the title).",
+      "reqIds": [
+        "REQ-17"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-the-clock-so-all-three-zoomed-layers-hour-minute-second-use-a-zoom-factor-of-5-instead-of-6-while-preserving-the-existing-4-3-viewport-and-ensuring-the-dial-edges-outer-circle-tick-marks-and-numbers-remain-visible-during-normal-animation",
+      "title": "Update the clock so all three zoomed layers (hour/minute/second) use a zoom factor of 5 (instead of 6), while preserving the existing 4:3 viewport and ensuring the dial edges (outer circle, tick marks, and numbers) remain visible during normal animation.",
+      "reqIds": [
+        "REQ-18"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-move-the-hour-numbers-closer-to-the-outer-circle-by-halving-the-current-gap-between-the-outer-circle-radius-and-the-number-radius-while-keeping-the-numbers-outside-the-outer-circle-and-readable",
+      "title": "Move the hour numbers closer to the outer circle by halving the current gap between the outer circle radius and the number radius, while keeping the numbers outside the outer circle and readable.",
+      "reqIds": [
+        "REQ-19"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-the-main-layout-so-the-clock-rendering-scales-responsively-to-fill-the-entire-browser-window-on-both-phone-and-desktop-while-preserving-the-existing-4-3-clock-viewport-aspect-ratio-i-e-the-rendered-clock-should-be-as-large-as-possible-without-cropping-using-either-full-width-or-full-height-depending-on-the-window",
+      "title": "Update the main layout so the clock rendering scales responsively to fill the entire browser window on both phone and desktop while preserving the existing 4:3 clock viewport aspect ratio (i.e., the rendered clock should be as large as possible without cropping, using either full width or full height depending on the window).",
+      "reqIds": [
+        "REQ-20"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-render-the-title-coolweird-zoom-clock-as-an-overlay-anchored-to-the-upper-left-of-the-window-on-top-of-the-clock-graphics-and-ensure-it-does-not-consume-vertical-layout-space",
+      "title": "Render the title \"Coolweird Zoom Clock\" as an overlay anchored to the upper-left of the window, on top of the clock graphics, and ensure it does not consume vertical layout space.",
+      "reqIds": [
+        "REQ-21"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-replace-the-footer-content-with-the-exact-text-c-2026-charles-l-wallace-see-www-coolweird-com-and-render-it-as-a-floating-overlay-anchored-to-the-lower-right-of-the-window-on-top-of-the-clock-not-as-a-bottom-of-page-layout-element",
+      "title": "Replace the footer content with the exact text \"(c) 2026 Charles L. Wallace, see www.coolweird.com\" and render it as a floating overlay anchored to the lower-right of the window (on top of the clock), not as a bottom-of-page layout element.",
+      "reqIds": [
+        "REQ-22"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-the-zoom-clock-viewport-sizing-so-the-rendered-clock-composition-adapts-its-aspect-ratio-to-the-available-browser-window-size-no-fixed-4-3-constraint-eliminating-any-blank-bars-at-the-top-bottom-or-sides-while-keeping-the-clock-layers-fully-covering-the-window",
+      "title": "Update the zoom-clock viewport sizing so the rendered clock composition adapts its aspect ratio to the available browser window size (no fixed 4:3 constraint), eliminating any blank bars at the top/bottom or sides while keeping the clock layers fully covering the window.",
+      "reqIds": [
+        "REQ-23"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-preserve-the-existing-zoom-clock-behavior-and-visuals-while-changing-the-viewport-aspect-ratio-keep-zoom-factor-at-5-keep-additive-screen-blending-between-layers-keep-per-layer-single-hand-rendering-keep-numbers-outside-the-outer-circle-and-keep-a-0-9-hourhandlength-for-all-layer-zoom-centers",
+      "title": "Preserve the existing zoom clock behavior and visuals while changing the viewport aspect ratio: keep zoom factor at 5, keep additive (screen) blending between layers, keep per-layer single-hand rendering, keep numbers outside the outer circle, and keep A = 0.9 * hourHandLength for all layer zoom-centers.",
+      "reqIds": [
+        "REQ-24"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-the-lower-right-attribution-footer-overlay-to-render-the-url-www-coolweird-com-as-a-clickable-link-while-keeping-the-attribution-text-exactly-c-2026-charles-l-wallace-see-www-coolweird-com",
+      "title": "Update the lower-right attribution/footer overlay to render the URL \"www.coolweird.com\" as a clickable link while keeping the attribution text exactly: \"(c) 2026 Charles L. Wallace, see www.coolweird.com\".",
+      "reqIds": [
+        "REQ-25"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-add-a-second-line-directly-below-the-attribution-footer-overlay-with-the-exact-text-for-more-clocks-see-www-dayspiral-com-and-render-the-www-dayspiral-com-substring-as-a-clickable-link",
+      "title": "Add a second line directly below the attribution/footer overlay with the exact text: \"For more clocks, see www.dayspiral.com.\" and render the \"www.dayspiral.com\" substring as a clickable link.",
+      "reqIds": [
+        "REQ-26"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-the-lower-right-footer-overlay-so-the-substring-www-coolweird-com-is-rendered-as-a-clickable-link-while-keeping-the-attribution-text-exactly-c-2026-charles-l-wallace-see-www-coolweird-com-including-the-see-text-and-url-text",
+      "title": "Update the lower-right footer overlay so the substring \"www.coolweird.com\" is rendered as a clickable link while keeping the attribution text exactly: \"(c) 2026 Charles L. Wallace, see www.coolweird.com\" (including the \"see\" text and URL text).",
+      "reqIds": [
+        "REQ-27"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-add-a-second-line-directly-below-the-lower-right-attribution-footer-overlay-with-the-exact-text-for-more-clocks-see-www-dayspiral-com-and-render-the-substring-www-dayspiral-com-as-a-clickable-link",
+      "title": "Add a second line directly below the lower-right attribution/footer overlay with the exact text: \"For more clocks, see www.dayspiral.com.\" and render the substring \"www.dayspiral.com\" as a clickable link.",
+      "reqIds": [
+        "REQ-28"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-detect-when-the-app-is-running-on-a-phone-sized-device-and-reduce-the-zoom-factor-used-for-all-three-zoomclock-layers-by-40-on-phones-i-e-apply-a-0-6-multiplier-to-the-existing-zoom-factor-of-5-resulting-in-an-effective-zoom-factor-of-3-on-phones-so-that-at-least-some-clock-numbers-are-visible-on-small-screens-while-preserving-the-current-zoom-factor-on-non-phone-screens",
+      "title": "Detect when the app is running on a phone-sized device and reduce the zoom factor used for all three ZoomClock layers by 40% on phones (i.e., apply a 0.6 multiplier to the existing zoom factor of 5, resulting in an effective zoom factor of 3 on phones), so that at least some clock numbers are visible on small screens while preserving the current zoom factor on non-phone screens.",
+      "reqIds": [
+        "REQ-29"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-viewport-sizing-logic-so-the-app-uses-the-visual-viewport-height-on-mobile-browsers-where-the-address-bar-reduces-usable-height-ensuring-the-clock-and-overlays-are-laid-out-within-the-actually-visible-area",
+      "title": "Update viewport sizing logic so the app uses the *visual* viewport height on mobile browsers (where the address bar reduces usable height), ensuring the clock and overlays are laid out within the actually visible area.",
+      "reqIds": [
+        "REQ-30"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-make-the-bottom-right-footer-overlay-both-lines-always-fully-visible-on-phones-by-positioning-it-using-safe-area-aware-offsets-e-g-accounting-for-device-safe-area-inset-and-dynamic-viewport-changes-rather-than-a-fixed-bottom-4-offset",
+      "title": "Make the bottom-right footer overlay (both lines) always fully visible on phones by positioning it using safe-area-aware offsets (e.g., accounting for device safe area inset and dynamic viewport changes), rather than a fixed `bottom-4` offset.",
+      "reqIds": [
+        "REQ-31"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-make-the-top-left-title-overlay-safe-area-aware-so-it-does-not-collide-with-or-get-clipped-by-mobile-browser-ui-notches-using-safe-area-aware-offsets-rather-than-a-fixed-top-4-offset",
+      "title": "Make the top-left title overlay safe-area-aware so it does not collide with or get clipped by mobile browser UI/notches, using safe-area-aware offsets rather than a fixed `top-4` offset.",
+      "reqIds": [
+        "REQ-32"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-adjust-the-lower-right-footer-overlay-positioning-so-it-is-moved-upward-larger-bottom-offset-than-currently-used-and-remains-visible-on-phone-sized-devices-where-mobile-browser-ui-can-reduce-the-usable-vertical-space",
+      "title": "Adjust the lower-right footer overlay positioning so it is moved upward (larger bottom offset than currently used) and remains visible on phone-sized devices where mobile browser UI can reduce the usable vertical space.",
+      "reqIds": [
+        "REQ-33"
+      ],
+      "version": 1
+    }
+  ],
+  "new_feature_requests": [
+    {
+      "id": "AR-1",
+      "summary": "Create analog clock face with outer and inner circles, standard numbers (12 at top), and hour/minute tick marks",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-2",
+      "summary": "Render hour, minute, and second hands on the clock",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-3",
+      "summary": "Display a zoomed-in view around the hour hand direction with zoom factor 8; background black; clock elements red",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-4",
+      "summary": "Superimpose a second zoomed-in view around the minute hand direction; use blue for circles/ticks/numbers/hands in this view",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-5",
+      "summary": "Superimpose a third zoomed-in view around the second hand direction",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-10",
+      "summary": "Use additive color blending for overlapping zoom layers so intersections brighten; three-way overlap should appear white",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-11",
+      "summary": "Change each zoomed layer to render only its corresponding hand (hour layer shows only hour hand, etc.) rather than all three hands",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-12",
+      "summary": "Increase zoom factor for all zoomed layers from 3 to 6",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-13",
+      "summary": "Move clock numbers to sit outside the circles so they are not obscured by hour ticks",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-14",
+      "summary": "Adjust hand lengths: hour hand almost reaches inner circle; minute hand reaches halfway between inner and outer circles; second hand reaches outer circle",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-15",
+      "summary": "Redefine A for zoom centering as 0.9 * hourHandLength (10% less than hour hand length) instead of average(hourHandLength, minuteHandLength)",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-16",
+      "summary": "Reduce zoom factor for all zoomed layers from 6 to 5",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-17",
+      "summary": "Halve the distance (gap) between the hour numbers and the outer circle to make the numbers more visible while remaining outside the circles",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-18",
+      "summary": "Make the clock rendering responsive so it scales to fit/fill the available browser window on phone and desktop (full-window clock)",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-19",
+      "summary": "Render the title at the upper-left as an overlay on top of the graphics so it does not consume vertical layout space",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-20",
+      "summary": "Update footer text to \"(c) 2026 Charles L. Wallace, see www.coolweird.com\" and place it as a lower-right floating overlay",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-21",
+      "summary": "Change the clock/viewport aspect ratio to match the available window size (no fixed 4:3), eliminating blank bars so the graphic fills the window",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-22",
+      "summary": "Make the URL in the lower-right attribution/footer overlay (www.coolweird.com) a clickable link",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-23",
+      "summary": "Add a second line below the attribution/footer overlay reading \"For more clocks, see www.dayspiral.com.\" with the www.dayspiral.com URL also clickable",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-24",
+      "summary": "Detect when running on a phone and reduce the zoom factor by 40% (e.g., 5 -> 3) to make at least some clock numbers visible on small screens",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-25",
+      "summary": "Move the lower-right footer overlay upward (increase bottom offset) so it is visible, especially on phones",
+      "reqIds": [],
+      "status": "pending"
+    }
+  ],
+  "gameProjectType": "none",
+  "projectName": "Coolweird Zoom Clock",
+  "clarification_mode": "instant",
+  "clarification_rounds": 0
+}
